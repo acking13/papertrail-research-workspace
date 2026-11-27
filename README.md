@@ -12,7 +12,7 @@ A collaborative workspace for four researchers improving one scientific manuscri
 
 1. Install dependencies: `npm install`
 2. Copy `.env.example` to `.env.local`.
-3. In Supabase, open **Project Settings → API** and copy the project URL and **anon/public** key into `.env.local`. Never put a `service_role` key in a `VITE_` variable or browser code.
+3. In Supabase, open **Project Settings → API Keys** and copy the project URL and **publishable** key (`sb_publishable_...`) into `.env.local`. A legacy anon/public key also works. Never put a secret or `service_role` key in a `VITE_` variable or browser code.
 4. In the Supabase SQL Editor, run `supabase/migrations/20261128000000_initial_schema.sql`.
 5. In **Authentication → URL Configuration**, set the local site URL to `http://localhost:5173` and add it to the redirect URL allowlist.
 6. To run locally: `npm run dev`. To validate/build: `npm run build`.
@@ -61,13 +61,19 @@ The targets are 2 novelty proposals, 2 literature improvements, 5 major problems
 
 The migration creates the researcher profiles, five-category findings, comments, edit history and manuscript reference list. RLS restricts data to authenticated users, limits finding edits to their author/admin, restricts profile edits to the profile owner, and gates merges/reference-list management to admins. Claiming is handled by an atomic database function so a second researcher cannot silently take an active claim. Finding, comment and reference changes are published through Supabase Realtime.
 
-Only the Supabase URL and anon/public key are used by the browser. The anon key is not a secret; RLS is the security boundary. Do not put database passwords, access tokens or the service-role key in the repository, Vercel client environment variables, or browser bundle. Apply schema migrations only from a trusted Supabase SQL Editor or CLI session.
+Only the Supabase URL and publishable/anon key are used by the browser. These keys are intended for public clients; RLS is the security boundary. Do not put database passwords, access tokens or the service-role key in the repository, hosting environment variables, or browser bundle. Apply schema migrations only from a trusted Supabase SQL Editor or CLI session.
+
+## Deploy to Netlify
+
+1. Import `acking13/papertrail-research-workspace` from GitHub. Netlify detects Vite; use build command `npm run build`, publish directory `dist`, and production branch `master`.
+2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as production environment variables. The second value is the Supabase publishable key or legacy anon/public key, never a secret key.
+3. In Supabase **Authentication → URL Configuration**, set the Site URL to the production Netlify origin and add it to the redirect allowlist. Keep `http://localhost:5173/**` there for local development.
 
 ## Deploy to Vercel
 
 1. Push this repository to a GitHub repository that you control.
 2. Import it in Vercel; use the Vite defaults (`npm run build`, output directory `dist`).
-3. In Vercel **Project → Settings → Environment Variables**, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for Production (and Preview if desired). These are the project's URL and anon/public key, never the service-role key.
+3. In Vercel **Project → Settings → Environment Variables**, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for Production (and Preview if desired). These are the project's URL and publishable/anon key, never the service-role key.
 4. Redeploy after adding variables. Add your production domain to Supabase **Authentication → URL Configuration** site URL and redirect allowlist.
 5. Test sign-in from two invited accounts and confirm a new finding appears in both sessions.
 
